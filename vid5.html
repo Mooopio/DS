@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lecture 5: Training versus Testing</title>
+<style>
+:root{--bg:#eef4f0;--card:#fff;--ink:#17262b;--mute:#52666c;--blue:#1d4ed8;--red:#c81e3a;--line:#c9d8d1;--mark:#ffe58a}
+.dark{--bg:#101c22;--card:#172830;--ink:#e6f0ec;--mute:#9db3b4;--blue:#8ab0ff;--red:#ff8497;--line:#2c434b;--mark:#6b5600}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Segoe UI",system-ui,sans-serif}
+header,main,nav{max-width:820px;margin:auto;padding:12px 18px}
+h1{font:700 2rem/1.2 Georgia,serif;margin:12px 0 4px}h2{font-family:Georgia,serif;margin:28px 0 8px}
+.dots{color:var(--blue);letter-spacing:8px;font-size:1.3rem}.dots b{color:var(--red)}
+nav{position:sticky;top:0;background:var(--bg);display:flex;flex-wrap:wrap;gap:6px;border-bottom:2px solid var(--line);z-index:2}
+button{font:inherit;cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 12px}
+nav button.on{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+section{display:none}section.on{display:block;animation:f .3s}@keyframes f{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+details,.q{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:10px 0}
+summary{cursor:pointer;font-weight:700}mark{background:var(--mark);color:inherit;padding:0 3px}
+.tip{border-left:4px solid var(--blue);padding-left:12px}.trap{border-left:4px solid var(--red);padding-left:12px}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;background:var(--card)}td,th{border:1px solid var(--line);padding:7px 10px;text-align:left}
+.q button{display:block;width:100%;text-align:left;margin:6px 0}
+.q .ok{border:2px solid var(--blue);font-weight:700}.q .no{border:2px solid var(--red);text-decoration:line-through}
+.f{font:1.1rem Georgia,serif;text-align:center;overflow-x:auto}
+</style>
+</head>
+<body>
+<header>
+<div class="dots" aria-hidden="true">○○<b>✕✕</b>○<b>✕</b></div>
+<h1>Training versus testing</h1>
+<div>Learning From Data, Lecture 5 (Abu-Mostafa). Read, test yourself, then revise.</div>
+</header>
+<nav>
+<button data-s="ex" class="on">Explanation</button><button data-s="su">Summary</button><button data-s="mc">MCQs</button><button data-s="wr">Written</button><button data-s="re">Revision</button><button id="th">Dark / light</button>
+</nav>
+<main>
+<section id="ex" class="on">
+<p><button id="all">Open or close all</button></p>
+<details open><summary>0. Review of Lecture 4</summary>
+<p><b>Error measure</b> e(h(x), f(x)): the price of using h instead of f. Ideally the <mark>user specifies it</mark> (e.g. fingerprint check: +1 you, −1 intruder). Otherwise choose one with good analytic or optimization properties.</p>
+<p class="f">E<sub>in</sub>(h) = (1/N) Σ e(h(x<sub>n</sub>), f(x<sub>n</sub>))<br>E<sub>out</sub>(h) = 𝔼<sub>x</sub>[e(h(x), f(x))]</p>
+<p><b>Noisy target:</b> y = f(x) becomes y ~ P(y|x), a target function plus noise (identical credit applications can behave differently; you may rate a movie differently on another day). Each pair is drawn from P(x,y) = P(x)P(y|x), independently of the other pairs, and E<sub>out</sub>(h) = 𝔼<sub>x,y</sub>[e(h(x), y)].</p></details>
+
+<details><summary>1. Practice problems vs the final exam</summary>
+<p>The real goal is learning the material (small E<sub>out</sub>). The final only <i>measures</i> it, so your understanding (hypothesis) must be fixed before you sit it. Practice problems are used to <i>change</i> your understanding, so your score on them is “contaminated”. If you got the final questions in advance, the score would mean nothing.</p>
+<p class="f">Testing: P[|E<sub>in</sub> − E<sub>out</sub>| &gt; ε] ≤ 2e<sup>−2ε²N</sup><br>Training: P[|E<sub>in</sub> − E<sub>out</sub>| &gt; ε] ≤ 2<b>M</b>e<sup>−2ε²N</sup></p>
+<p><b>M</b> is the price of exploring many hypotheses. The perceptron has M = ∞, so this bound says nothing. <mark>Goal: replace M with something finite.</mark></p></details>
+
+<details><summary>2. Where M came from, and why it is too big</summary>
+<p>Bad event B<sub>m</sub>: |E<sub>in</sub>(h<sub>m</sub>) − E<sub>out</sub>(h<sub>m</sub>)| &gt; ε. The algorithm may pick any h, so we bound “B<sub>1</sub> or … or B<sub>M</sub>”. The <b>union bound</b> adds the probabilities as if the events never overlapped. It always holds, but is very loose when they do. Solving the exact joint distribution is hopeless.</p>
+<p><b>They overlap heavily.</b> Rotate a perceptron slightly: E<sub>out</sub> changes only by the thin wedge between the two lines (the +1/−1 areas), and E<sub>in</sub> changes only if a data point falls in that wedge. Both move in the same direction, so if one hypothesis is “bad”, its neighbour usually is too.</p></details>
+
+<details><summary>3. Dichotomies</summary>
+<p>Look at the input space through an opaque sheet with N holes. Lines can move endlessly, but you see a change only when one crosses a point.</p>
+<div class="wrap"><table><tr><th></th><th>Hypothesis</th><th>Dichotomy</th></tr><tr><td>Domain</td><td>whole space X</td><td>only x<sub>1</sub>…x<sub>N</sub></td></tr><tr><td>Output</td><td>−1 / +1</td><td>−1 / +1</td></tr><tr><td>How many</td><td>can be infinite</td><td>at most 2<sup>N</sup></td></tr></table></div>
+<p>H(x<sub>1</sub>,…,x<sub>N</sub>) is the set of distinct label vectors (h(x<sub>1</sub>),…,h(x<sub>N</sub>)) produced by all h in H.</p></details>
+
+<details><summary>4. Growth function</summary>
+<p class="f">m<sub>H</sub>(N) = max over x<sub>1</sub>…x<sub>N</sub> ∈ X of |H(x<sub>1</sub>,…,x<sub>N</sub>)| ≤ 2<sup>N</sup></p>
+<p>You are given N; <mark>you choose the point positions to get the most patterns</mark>. It depends on H, and is a function of N (M was a single number). H <b>shatters</b> the points if it produces all 2<sup>N</sup> patterns.</p>
+<p><b>2D perceptron:</b> N=3: 8. Collinear points give fewer, but we take the maximum. N=4: <b>14</b>, not 16, because the two diagonal (XOR) patterns are impossible. N=1: 2, N=2: 4. Brute force for N=5 is already painful.</p></details>
+
+<details><summary>5. Three examples</summary>
+<p><b>Positive rays</b>, h(x) = sign(x − a): +1 right of a. The threshold a can sit in N+1 gaps, so m = <b>N+1</b>.</p>
+<p><b>Positive intervals</b>: +1 inside. Put the two ends in two different gaps out of N+1: C(N+1,2). Both ends in the same gap gives all −1, counted once: m = <b>C(N+1,2)+1 = ½N² + ½N + 1</b>.</p>
+<p><b>Convex sets</b> in ℝ²: h = +1 on a convex region (the segment between any two of its points stays inside). Put all N points on a circle. Join the points you want +1: that polygon is convex and excludes the others. So m = <b>2<sup>N</sup></b>. With interior points you would get fewer, but the maximum counts. Real data rarely lies on a circle, so the resulting bound is looser: the price of generality.</p></details>
+
+<details><summary>6. Break point and main result</summary>
+<p><b>k is a break point</b> if <mark>no</mark> set of k points can be shattered: m<sub>H</sub>(k) &lt; 2<sup>k</sup>. Every larger number is then a break point too.</p>
+<p>Rays: k=2 (cannot have left +1, right −1). Intervals: k=3 (cannot have +1, −1, +1). 2D perceptron: k=4. Convex sets: none (“∞”).</p>
+<p><b>No break point ⇒ m<sub>H</sub>(N) = 2<sup>N</sup>. Any break point ⇒ m<sub>H</sub>(N) is polynomial in N.</b> There is nothing in between.</p>
+<p>Why it matters: a negative exponential e<sup>−2ε²N</sup> eventually beats any polynomial, even degree 1000 with ε = 10<sup>−6</sup> (given enormous data). So a break point means learning is feasible. Its value later tells how many examples you need. The proof that m<sub>H</sub> can replace M comes next lecture.</p></details>
+
+<details><summary>7. The puzzle</summary>
+<p>3 points, break point 2: no pair of columns may show all four of 00, 01, 10, 11. Rows 000, 001, 010 are fine. Adding 011 fills columns x<sub>2</sub>x<sub>3</sub>: rejected. 100 is fine. 101 (x<sub>1</sub>x<sub>3</sub>), 110 and 111 are rejected. <b>Maximum = 4 rows, not 8.</b> A different order of adding rows does not give more.</p></details>
+
+<details><summary>8. Questions asked after the lecture</summary><ul>
+<li><b>Non-binary functions:</b> a more technical counterpart exists; the course treats real values with bias-variance.</li>
+<li><b>Is shattering bad?</b> Good for fitting the data, bad for generalizing. We need a balance.</li>
+<li><b>Higher dimensions:</b> same idea; just count patterns on N points.</li>
+<li><b>Why is polynomial acceptable?</b> The exponential kills it. (e<sup>√N</sup> would also be killed, but never occurs as a growth function.)</li>
+<li><b>Finding break points:</b> no single method. Find an impossible pattern, or bound m below 2<sup>N</sup> (gives an upper estimate of the smallest break point).</li>
+<li><b>Same dichotomy:</b> same E<sub>in</sub>, but E<sub>out</sub> may differ. Handling E<sub>out</sub> is the main difficulty of the proof.</li>
+<li><b>Train/test split:</b> rules of thumb, covered in the validation lecture. N is the size of whichever sample you use.</li>
+<li><b>Other inequalities</b> exist; the course sticks to Hoeffding. The name “growth function” just reflects that it grows with N.</li></ul></details>
+</section>
+
+<section id="su">
+<h2>The story in one chain</h2>
+<p>M is infinite → bad events overlap → count <b>dichotomies</b> → <b>growth function</b> → <b>break point</b> → polynomial → <b>learning is feasible</b>.</p>
+<ul><li><b>Testing</b>: h fixed, no M. <b>Training</b>: h chosen using the data, pay M.<ul><li>Trigger: “practice contaminates, the final measures”.</li></ul></li>
+<li><b>Union bound</b>: ignores overlap.</li><li><b>Dichotomy</b>: a hypothesis seen only on N points.</li><li><b>m<sub>H</sub>(N)</b>: maximum dichotomies.<ul><li>Trigger: “best seats, most patterns”.</li></ul></li><li><b>Break point</b>: first failure guarantees all later ones.</li></ul>
+<h2>Memory hooks</h2>
+<p class="tip">Ray, interval, convex = <b>line, square, explode</b>: N+1, about N², 2<sup>N</sup>. Break points <b>2, 3, never</b>.</p>
+<p class="tip">Perceptron: “<b>3 gives 8, 4 gives 14</b>, so it breaks at 4”.</p>
+<p class="tip"><b>HDGB</b>, “Hypotheses Display Groups, then Break”: Hypotheses, Dichotomies, Growth function, Break point.</p>
+<h2>Common traps</h2>
+<div class="trap"><p>m<sub>H</sub>(N) is a <b>maximum</b>. One bad placement (collinear points) proves nothing.</p><p>A break point needs <b>every</b> set of k points to fail. Shattering needs only <b>one</b> set to succeed.</p><p>Lowercase m<sub>H</sub>(N) is not capital M.</p><p>Do not write the final bound as simply 2m<sub>H</sub>(N)e<sup>−2ε²N</sup>. The substitution is not direct (the exact form is beyond this lecture).</p></div>
+<h2>Spaced repetition plan</h2>
+<p>Today: read and do the MCQs. Tomorrow: redo missed ones and write the three derivations from memory. Day 4: written questions. Day 7 or the night before: revision tab only. If your exam is sooner, compress the gaps.</p>
+</section>
+
+<section id="mc"><p id="sc" aria-live="polite"></p><button id="rs">Restart quiz</button><div id="qs"></div></section>
+<section id="wr"><p>Answer on paper first, then open the model answer.</p><div id="ws"></div></section>
+
+<section id="re">
+<h2>Night before the exam</h2>
+<div class="wrap"><table><tr><th>Model</th><th>m<sub>H</sub>(N)</th><th>Break point</th><th>Impossible pattern</th></tr>
+<tr><td>Positive rays</td><td>N+1</td><td>2</td><td>+1, −1</td></tr><tr><td>Positive intervals</td><td>½N²+½N+1</td><td>3</td><td>+1, −1, +1</td></tr><tr><td>2D perceptron</td><td>1:2, 2:4, 3:8, 4:14</td><td>4</td><td>XOR</td></tr><tr><td>Convex sets</td><td>2<sup>N</sup></td><td>none</td><td>none on a circle</td></tr></table></div>
+<ul><li>E<sub>in</sub>: average error on the sample. E<sub>out</sub>: expected error over P(x), or P(x,y) with noise.</li><li>Testing: 2e<sup>−2ε²N</sup>. Training: 2Me<sup>−2ε²N</sup>.</li><li>Dichotomies ≤ 2<sup>N</sup>. Shatter = all 2<sup>N</sup>.</li><li>Break point k: m<sub>H</sub>(k) &lt; 2<sup>k</sup>.</li><li>Break point exists ⇒ polynomial ⇒ can generalize with enough data.</li><li>Puzzle (N=3, k=2): 4.</li></ul>
+</section>
+</main>
+<script>
+// [question, correct option, three wrong options, explanation]
+const Q=[
+["Easy: In testing, the hypothesis is","fixed before seeing the test set","chosen using the test set","always the target f","one of M picked by test score","So no factor M appears."],
+["Easy: The training bound differs from the testing bound by","a factor M","a factor N","using ε instead of ε²","a positive exponent","M pays for exploring."],
+["Easy: For the perceptron, M is","infinite","4","14","2 to the N","There are infinitely many lines."],
+["Easy: A dichotomy is defined on","the N sample points only","the whole input space","the test distribution","the weight space","It is a mini-hypothesis."],
+["Easy: The largest possible m(N) is","2 to the N","N squared","N+1","infinity","Each point has two labels."],
+["Easy: m(N) for positive rays","N+1","N","2N","2 to the N","N+1 gaps for the threshold."],
+["Medium: m(4) for positive intervals","11","10","16","7","C(5,2)+1 = 11."],
+["Medium: m(5) for positive rays","6","5","32","16","5+1."],
+["Medium: m(4) for the 2D perceptron","14","16","12","8","Both XOR patterns are missing."],
+["Medium: Three collinear points give fewer than 8 perceptron patterns. So m(3) is","still 8","6","7","undefined","m takes the maximum over placements."],
+["Medium: Smallest break point of positive intervals","3","2","4","none","+1, −1, +1 is impossible."],
+["Medium: Why do convex sets get all patterns?","points can be placed on a circle","every point set is convex","they are one-dimensional","M is finite for them","Join the +1 points into a polygon."],
+["Medium: The union bound is loose because","it ignores overlap between bad events","the events are disjoint","Hoeffding is false","N is too small","It adds areas as if separate."],
+["Medium: If k is a break point, then","every number above k is too","every number below k is too","m(N)=k for all N","H shatters k+1 points","If k+1 were shattered, so would k be."],
+["Tricky: k is a break point when","no set of k points is shattered","some set of k points is not shattered","all sets of k points are shattered","k points are collinear","One failing set is not enough."],
+["Tricky: H has a break point at 50. Then m(N) is","polynomial in N","2 to the N","exactly 50N","constant after 50","Any break point gives a polynomial."],
+["Tricky: Which can NOT be a growth function?","about 2 to the square root of N","N+1","N squared scale","2 to the N","Only 2 to the N or polynomial."],
+["Tricky: Two hypotheses give the same dichotomy on the sample. They must share","E in","E out","the same weights","the same error everywhere","E out depends on the whole space."],
+["Hard: 3 points, break point 2. Maximum dichotomies?","4","3","6","8","The lecture puzzle."],
+["Hard: A model shatters some set of 3 points but no set of 4. Its smallest break point is","4","3","2","14","First size where every set fails."],
+["Hard: Why can a polynomial m(N) replacing M give generalization?","the negative exponential in N eventually dominates","polynomials shrink as N grows","ε grows with N","E in becomes zero","The right-hand side tends to 0."],
+["Hard: With noisy targets, E out averages over","x and y","x only","y only","the hypotheses","y is random given x."]
+];
+const W=[
+["Short: Distinguish training from testing.","In testing h is fixed, so P[|Ein−Eout|>ε] ≤ 2exp(−2ε²N). In training h is selected from M candidates using the same data, so the union bound gives 2M exp(−2ε²N)."],
+["Short: Define dichotomy and growth function.","A dichotomy is the labelling in {−1,+1} that a hypothesis gives to x1…xN. The growth function mH(N) is the maximum number of distinct dichotomies H produces over all choices of N points; mH(N) ≤ 2^N."],
+["Short: Define shattering and break point.","H shatters N points if it realizes all 2^N dichotomies on them. k is a break point if no set of size k can be shattered, i.e. mH(k) < 2^k."],
+["Long: Why can M be improved, and with what?","M comes from the union bound over bad events |Ein−Eout|>ε, which assumes no overlap. Similar hypotheses (two close perceptrons) differ in a small area that rarely contains data, so Ein and Eout change little and together: the bad events overlap heavily. We therefore count distinct behaviours on the sample (dichotomies) and use mH(N), which is finite (≤ 2^N) even when M is infinite. A proof is still required."],
+["Long: Derive the growth function of positive intervals and its break point.","N points split the line into N+1 regions. Ends in two different regions give distinct dichotomies: C(N+1,2). Ends in the same region give all −1: add 1. So mH(N) = ½N²+½N+1. m(2)=4=2², but m(3)=7<8, so the break point is 3; the missing pattern is +1,−1,+1."],
+["Long: Show that the 2D perceptron has break point 4.","Three non-collinear points are shattered: 8 dichotomies, so 3 is not a break point. For any 4 points some labelling is not linearly separable. In a convex quadrilateral it is the alternating diagonal labelling (and its opposite), giving 14. If one point lies inside the triangle of the others, labelling it against them is impossible. Degenerate (collinear) sets also fail. Hence k=4."],
+["Long: Why is the existence of a break point important?","It implies mH(N) is polynomial. If mH can replace M, a polynomial times a negative exponential in N goes to 0, so Ein tracks Eout for large N and learning is feasible. No break point means mH(N)=2^N and this argument gives no guarantee. The value of k indicates how many examples are needed."]
+];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let done=0,right=0;
+function score(){$('#sc').textContent=`Score: ${right} correct of ${done} answered (${Q.length} questions)`}
+function quiz(){done=right=0;$('#qs').innerHTML='';score();Q.forEach((q,i)=>{
+const d=document.createElement('div');d.className='q';d.innerHTML=`<b>${i+1}. ${q[0]}</b>`;
+const o=q.slice(1,5).map((t,j)=>({t,c:j===0})).sort(()=>Math.random()-.5);
+const x=document.createElement('p');x.hidden=true;x.textContent=q[5];
+o.forEach(a=>{const b=document.createElement('button');b.textContent=a.t;a.b=b;b.onclick=()=>{
+if(!x.hidden)return;x.hidden=false;done++;if(a.c)right++;else b.className='no';o.find(z=>z.c).b.className='ok';score()};d.append(b)});
+d.append(x);$('#qs').append(d)})}
+quiz();$('#rs').onclick=quiz;
+$('#ws').innerHTML=W.map(w=>`<details><summary>${w[0]}</summary><p>${w[1].replace(/</g,'&lt;')}</p></details>`).join('');
+$$('nav [data-s]').forEach(b=>b.onclick=()=>{$$('section,nav button').forEach(e=>e.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.s).classList.add('on');scrollTo(0,0)});
+$('#th').onclick=()=>document.documentElement.classList.toggle('dark');
+if(matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.classList.add('dark');
+$('#all').onclick=()=>{const d=$$('#ex details'),open=d.some(x=>!x.open);d.forEach(x=>x.open=open)};
+</script>
+</body>
+</html>
