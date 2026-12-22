@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lecture 4: Error and Noise</title>
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#17232b;--line:#cbd8d2;--blue:#2438b8;--red:#b32632;--mark:#ffe9a3}
+.dark{--bg:#111a20;--card:#19252d;--ink:#e5eeea;--line:#33464f;--blue:#9db0ff;--red:#ff939b;--mark:#584a12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Segoe UI",system-ui,sans-serif}
+main,header,nav{max-width:820px;margin:auto;padding:10px 18px}h1{font:700 2.1rem/1.2 Georgia,serif;margin:14px 0}h2{font-family:Georgia,serif;color:var(--blue)}
+nav{position:sticky;top:0;background:var(--bg);display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+button.on{border-color:var(--blue);box-shadow:inset 0 -3px var(--blue)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:10px 16px}summary{cursor:pointer;font-weight:700}
+mark{background:var(--mark);color:inherit}table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}td,th{border:1px solid var(--line);padding:5px 9px;text-align:left}
+section{display:none}section.on{display:block;animation:f .25s}@keyframes f{from{opacity:0}}
+.opt{display:block;width:100%;text-align:left;margin:5px 0}.ok{border:2px solid #16875a}.no{border:2px solid var(--red)}input{width:100%}
+@media(prefers-reduced-motion:reduce){section.on{animation:none}}
+@media print{nav{display:none}}
+</style></head><body>
+<header><h1>Error and Noise</h1><p>Learning From Data, Lecture 4 (Yaser Abu-Mostafa). Read, test yourself, then revise.</p></header>
+<nav></nav><main>
+
+<section id="Explanation">
+<p><button onclick="document.querySelectorAll('#Explanation details').forEach(d=>d.open=!d.open)">Open or close all</button></p>
+
+<details open><summary>0. Review of Lecture 3</summary>
+<p>All linear models use the <mark>signal</mark> Σ<sub>i=0..d</sub> w<sub>i</sub>x<sub>i</sub> = wᵀx. Classification: h(x)=sign(wᵀx) (perceptron). Regression: h(x)=wᵀx.</p>
+<p>Linear regression solves in one step: w=(XᵀX)⁻¹Xᵀy (XᵀX must be invertible). Linear models are an <b>economy car</b>: not fancy, but often enough. Try them first. SVMs are the "luxury car".</p></details>
+
+<details><summary>1. Nonlinear transformation</summary>
+<p>Key idea: learning changes <b>w</b>, while the data x are constants. So what matters is <mark>linearity in w</mark>, and x can be transformed however we like.</p>
+<ol><li>Start with x<sub>n</sub> in X space. Example: an inner cluster surrounded by the other class, which no line separates.</li>
+<li>Transform: z<sub>n</sub>=Φ(x<sub>n</sub>), e.g. (x₁,x₂)→(x₁²,x₂²).</li>
+<li>Separate in Z space: g̃(z)=sign(w̃ᵀz).</li>
+<li>Classify in X space: g(x)=sign(w̃ᵀΦ(x)). The straight boundary becomes a curve (a circle or ellipse here).</li></ol>
+<table><tr><th>In X</th><th>In Z</th></tr><tr><td>x=(x₀=1,x₁…x<sub>d</sub>)</td><td>z=(z₀,z₁…z<sub>d̃</sub>)</td></tr><tr><td>x₁…x<sub>N</sub></td><td>z₁…z<sub>N</sub> (same N)</td></tr><tr><td>y₁…y<sub>N</sub></td><td>y₁…y<sub>N</sub> (unchanged)</td></tr><tr><td>No weights</td><td>w̃=(w₀…w<sub>d̃</sub>)</td></tr></table>
+<p>Φ⁻¹ is only figurative: some z have no x, others have several. Each z<sub>i</sub> can depend on all of x (e.g. x₁x₂e<sup>x₃</sup>). d̃ can be far larger than d: an <b>18-wheeler</b> that can crash (poor generalization) without the theory, your "driving licence".</p></details>
+
+<details><summary>2. Error measures</summary>
+<p>E(h,f) turns "h ≈ f" into a number. It is usually built from a <b>pointwise error</b> e(h(x),f(x)), then averaged.</p>
+<ul><li>Squared: e=(h(x)−f(x))²</li><li>Binary: e=⟦h(x)≠f(x)⟧ (1 if true, 0 if false)</li></ul>
+<p><mark>In-sample:</mark> E<sub>in</sub>(h)=(1/N) Σ e(h(x<sub>n</sub>),f(x<sub>n</sub>)). With binary error this is the fraction misclassified.</p>
+<p><mark>Out-of-sample:</mark> E<sub>out</sub>(h)=E<sub>x</sub>[e(h(x),f(x))]. With binary error this is P[h(x)≠f(x)].</p>
+<p>Test points must come from the <b>same P(x)</b> as the training points, or the Hoeffding guarantee is lost. Analogy: the exam must come from the same syllabus as your practice.</p>
+<p>The measure has <b>two roles</b>: it grades g≈f, and it is what the learning algorithm minimizes.</p></details>
+
+<details><summary>3. Choosing the measure: fingerprints</summary>
+<p>+1 = you, −1 = intruder. <b>False accept</b>: h=+1, f=−1. <b>False reject</b>: h=−1, f=+1.</p>
+<table><tr><th></th><th>False accept</th><th>False reject</th><th>Why</th></tr><tr><td>Supermarket</td><td>1</td><td>10</td><td>An annoyed customer may leave; a wrong discount is minor, and the intruder left a fingerprint.</td></tr><tr><td>CIA</td><td>1000</td><td>1</td><td>An intruder is a disaster; an employee can just retry.</td></tr></table>
+<p>Same system, data and target, but a <mark>different error measure</mark>. It should be <mark>specified by the user</mark>, based on real costs.</p>
+<p>If the user can't, or it is hard to optimize, use:</p>
+<ul><li><b>Plausible</b> measures (analytic argument): squared error ↔ Gaussian noise; cross-entropy for binary outcomes.</li><li><b>Friendly</b> measures (easy to use): squared error gives a closed form; cross-entropy with logistic regression is convex, so there is a global minimum.</li></ul>
+<p><b>Try the costs</b> (extension beyond the lecture)</p>
+False accept cost <span id="a"></span><input id="fa" type="range" min="1" max="1000" value="1">
+False reject cost <span id="r"></span><input id="fr" type="range" min="1" max="1000" value="10">
+<p id="t" aria-live="polite"></p></details>
+
+<details><summary>4. Noisy targets</summary>
+<p>Two credit applicants with identical data (age 23, salary $30,000, 1 year in residence, 1 year in job, debt $15,000…) can behave differently. So y is <b>not always a function</b> of x.</p>
+<p>Replace y=f(x) with the <mark>target distribution P(y|x)</mark>. Each pair (x,y) is generated by P(x)P(y|x).</p>
+<p><b>Noisy target = deterministic target f(x)=E(y|x) + noise y−f(x)</b>. The noise averages to 0 and cannot be predicted. A deterministic target is the special case where P(y|x) is zero except at y=f(x) (a delta function if continuous).</p>
+<table><tr><th></th><th>P(y|x)</th><th>P(x)</th></tr><tr><td>Role</td><td>What we <b>learn</b></td><td>Weights how important each x is</td></tr><tr><td>Why there</td><td>Real targets are noisy</td><td>Needed for Hoeffding</td></tr><tr><td>Credit example</td><td>Chance of good credit given salary (e.g. 0.9)</td><td>How salaries are spread in the population</td></tr></table>
+<p>Both are unknown. P(x,y)=P(x)P(y|x) is convenient but mixes two concepts; it is <b>not</b> the target distribution. A population far from the borderline gives lower error than one full of borderline cases.</p></details>
+
+<details><summary>5. The final learning diagram</summary>
+<table><tr><td>Unknown target <b>distribution</b> P(y|x) (f plus noise)</td></tr><tr><td>↓ training examples (x₁,y₁)…(x<sub>N</sub>,y<sub>N</sub>) ← unknown P(x)</td></tr><tr><td>↓ learning algorithm A ← hypothesis set H and error measure e( )</td></tr><tr><td>↓ final hypothesis g ≈ f, tested on x drawn from P(x) using e( )</td></tr></table></details>
+
+<details><summary>6. Preamble to the theory</summary>
+<p>E<sub>out</sub>≈E<sub>in</sub> is only <b>good generalization</b>. Learning means g≈f, i.e. E<sub>out</sub>≈0. We get it from two conditions:</p>
+<ol><li>E<sub>out</sub>(g)≈E<sub>in</sub>(g): theoretical (Lecture 2, Hoeffding).</li><li>E<sub>in</sub>(g)≈0: practical (Lecture 3).</li></ol>
+<p>"Small enough" need not be near 0. In financial forecasting, 53% correct (error 0.47) held consistently makes money. 75% in-sample means little if the error bar is huge.</p>
+<p>Theory will handle <b>infinite M</b> (number of hypotheses) using the <b>VC dimension</b>. As complexity rises, E<sub>in</sub> falls but E<sub>out</sub>−E<sub>in</sub> (generalization error) rises. E<sub>out</sub> is U-shaped, lowest at d*<sub>VC</sub>. This leads to regularization.</p></details>
+
+<details><summary>7. Lecture Q&amp;A</summary>
+<ul><li>Train and test distributions differ: a correction term exists if the difference is not extreme. P(x) also affects which hypothesis gets picked.</li>
+<li>P(x|y) may answer "which input likely gave this output?", but it isn't central here.</li>
+<li>N independent (x,y) pairs are better than N outputs for one x.</li>
+<li>Costs come from estimating real losses. Scaling all costs equally changes nothing; changing their ratio does. Rewards are equivalent to negative costs.</li>
+<li>Imbalanced y comes from P(x) and P(y|x), so analyse those.</li>
+<li>Hoeffding holds for any P(x), heavy tails included. The input space contains all possible x, not only training points.</li>
+<li>Φ is a kind of feature extraction, but aims at richer hypotheses; PCA picks informative directions. The digits example reduced the image to symmetry and intensity.</li>
+<li>Absolute error is not smooth, so optimization is harder than with squared error.</li>
+<li>f is the target; wᵀx is only our attempt to approximate it.</li></ul></details>
+</section>
+
+<section id="Summary">
+<h2>High-yield summary</h2>
+<ul><li><b>Transformation</b>: linear in w. Trigger: <mark>"transform x, learn w"</mark>.<ul><li>Labels unchanged; weights live in Z.</li></ul></li>
+<li><b>Error measure</b>: pointwise, then average.<ul><li>E<sub>in</sub> = sample mean; E<sub>out</sub> = expectation.</li><li>User-specified first, then plausible or friendly.</li></ul></li>
+<li><b>Noise</b>: learn P(y|x).<ul><li>f=E(y|x), noise=y−f.</li></ul></li>
+<li><b>Learning</b>: <mark>"track, then shrink"</mark> (E<sub>out</sub> tracks E<sub>in</sub>; shrink E<sub>in</sub>).</li></ul>
+<h2>Memory tools</h2>
+<ul><li>Pipeline <b>TSC</b>: Transform, Separate, Classify.</li><li>Measures <b>UPF</b>: User, Plausible, Friendly (in that order of preference).</li><li><b>Shop hates No, CIA hates Yes</b>: the supermarket fears false rejects, the CIA false accepts.</li></ul>
+<h2>Traps</h2>
+<ul><li>E<sub>out</sub>≈E<sub>in</sub> does not mean you learned.</li><li>P(x) is not the thing being learned.</li><li>y is not transformed by Φ.</li><li>Matrix rows are h, columns are f.</li><li>For ±1 labels, E(y|x)=2P(+1|x)−1, which need not be ±1.</li></ul>
+<h2>Spaced repetition</h2><p>Redo the MCQs today, then after 1, 3 and 7 days. Each time, redraw the diagram and cost matrices from memory. If the exam is closer, do one round tonight and one on exam morning.</p>
+</section>
+
+<section id="MCQs"><p id="score" aria-live="polite"></p><div id="q"></div></section>
+<section id="Written"><h2>Short and long answers</h2><div id="w"></div></section>
+
+<section id="Revision">
+<h2>Night-before sheet</h2>
+<table>
+<tr><th>Signal</th><td>wᵀx; sign() for classification</td></tr>
+<tr><th>Regression</th><td>w=(XᵀX)⁻¹Xᵀy</td></tr>
+<tr><th>Transformed g</th><td>sign(w̃ᵀΦ(x))</td></tr>
+<tr><th>Squared / binary</th><td>(h−f)² / ⟦h≠f⟧</td></tr>
+<tr><th>E<sub>in</sub></th><td>(1/N) Σ e(h(x<sub>n</sub>),f(x<sub>n</sub>))</td></tr>
+<tr><th>E<sub>out</sub></th><td>E<sub>x</sub>[e(h(x),f(x))]</td></tr>
+<tr><th>Noisy target</th><td>P(y|x); joint P(x)P(y|x); f=E(y|x)</td></tr>
+<tr><th>Costs (FA, FR)</th><td>Supermarket 1, 10; CIA 1000, 1</td></tr>
+<tr><th>Two questions</th><td>E<sub>out</sub>≈E<sub>in</sub>? E<sub>in</sub> small?</td></tr>
+<tr><th>Complexity ↑</th><td>E<sub>in</sub> ↓, E<sub>out</sub>−E<sub>in</sub> ↑</td></tr>
+</table>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s),nav=$('nav');
+function show(id){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==id));nav.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s==id))}
+['Explanation','Summary','MCQs','Written','Revision'].forEach(n=>{let b=document.createElement('button');b.textContent=n;b.dataset.s=n;b.onclick=()=>show(n);nav.append(b)});
+let d=document.createElement('button');d.textContent='Dark / light';d.onclick=()=>document.body.parentElement.classList.toggle('dark');nav.append(d);
+if(matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.classList.add('dark');show('Explanation');
+// question | correct | wrong | wrong | wrong | explanation   (E easy, M medium, H hard)
+const Q=`E|The linear signal is|wᵀx|sign(x)|XᵀX|E(y|x)|Every linear model builds on it.
+E|Binary pointwise error is|⟦h(x)≠f(x)⟧|(h(x)−f(x))|⟦h(x)=f(x)⟧|h(x)f(x)|It is 1 only on a mistake.
+E|E_in is|the average error on the N training points|the expected error over all of X|the error of f|the number of hypotheses|It is a sample mean.
+E|Who should ideally specify the error measure?|The user|The algorithm|The hypothesis set|The input distribution|Costs depend on the application.
+E|In the supermarket, the costlier error is|false reject|false accept|both equal|neither|10 versus 1.
+E|In the CIA matrix, a false accept costs|1000|1|10|0|An intruder is a disaster.
+E|The noisy target is written as|P(y|x)|P(x)|P(x|y)|Φ(x)|Output is random given x.
+M|The transformation works because the model stays linear in|w|x|y|Φ|Learning changes w.
+M|After applying Φ, the labels y are|unchanged|squared|transformed by Φ|multiplied by w|Only inputs move.
+M|With a nonlinear transformation, the weights live in|Z space|X space|both spaces|label space|There are no weights in X.
+M|Why is Φ⁻¹ only figurative?|Φ need not be one-to-one or onto|Φ is always linear|Z has no points|y changes|A z may have zero or many preimages.
+M|E_out with binary error equals|P[h(x)≠f(x)]|1/N|0 always|P(x)|The expectation of an indicator is a probability.
+M|Test points should be drawn from|the same P(x) as training|a uniform distribution|only the training set|P(x|y)|Needed for Hoeffding.
+M|Squared error is plausible when noise is|Gaussian|binary only|absent only|adversarial|Stated on the slide.
+M|In f(x)+noise, f(x) is|E(y|x)|y−E(y|x)|P(x)|max y|The noise is y−f(x).
+M|Which is NOT what we try to learn?|P(x)|P(y|x)|E(y|x)|the target pattern|P(x) only weights points.
+H|Multiplying both error costs by 5|leaves the minimizer unchanged|favours rejecting|favours accepting|makes E_in zero|A positive constant does not move the minimum.
+H|E_out≈E_in alone guarantees|good generalization|successful learning|E_in≈0|zero noise|Both could be large.
+H|A deterministic target is|a special case of P(y|x)|impossible to model as a distribution|the same as P(x)|pure noise|All probability sits on f(x).
+H|As model complexity rises, typically|E_in falls and E_out−E_in grows|both E_in and the gap fall|E_in rises and the gap falls|E_out always falls|This is the tradeoff.
+H|If y∈{−1,+1} and P(+1|x)=0.9, then E(y|x) is|0.8|0.9|1|0.1|0.9×1+0.1×(−1).
+H|A forecaster with a reliable E_out of 0.47 on up/down|can be profitable|has learned nothing by definition|must have E_in=0|violates Hoeffding|Consistently beating 0.5 has value.`;
+const qb=$('#q');let done=0,good=0;
+Q.split('\n').forEach((l,i)=>{
+const p=l.split(/\|(?![^()]*\))/);
+const [lv,q,...r]=p,why=r.pop(),ans=r[0];const box=document.createElement('details');box.open=true;
+box.innerHTML=`<p><b>${i+1}. ${q}</b> (${{E:'easy',M:'medium',H:'hard'}[lv]})</p>`;
+const ex=document.createElement('p');ex.hidden=true;ex.textContent='Answer: '+ans+'. '+why;
+r.sort(()=>Math.random()-.5).forEach(o=>{const b=document.createElement('button');b.className='opt';b.textContent=o;b.onclick=()=>{if(!ex.hidden)return;ex.hidden=false;done++;if(o==ans)good++;else b.classList.add('no');box.querySelectorAll('.opt').forEach(x=>{if(x.textContent==ans)x.classList.add('ok')});$('#score').textContent=`Score: ${good} / ${done}`};box.append(b)});
+const t=document.createElement('button');t.textContent='Show or hide explanation';t.onclick=()=>ex.hidden=!ex.hidden;box.append(t,ex);qb.append(box)});
+[['Short: Why can we transform x freely?','Learning adjusts w, and wᵀz stays linear in w whatever z=Φ(x) is, so linear algorithms still apply.'],
+['Short: Define E_in and E_out.','E_in is the average pointwise error over the N training points. E_out is its expected value over x drawn from P(x).'],
+['Short: False accept vs false reject?','False accept: an intruder is accepted (h=+1, f=−1). False reject: the rightful person is refused (h=−1, f=+1).'],
+['Short: Why use a target distribution?','Identical inputs can give different outputs because of missing information and chance, so we model P(y|x).'],
+['Long: Explain the nonlinear transformation procedure and its risk.','(1) Take data x_n. (2) Compute z_n=Φ(x_n), keeping y_n. (3) Learn w̃ with a linear method in Z. (4) Classify new x by g(x)=sign(w̃ᵀΦ(x)). The boundary is linear in Z but nonlinear in X. Example: (x₁²,x₂²) gives an elliptical boundary. Risk: a very rich Φ can fit the data yet generalize poorly.'],
+['Long: How should an error measure be chosen?','It should reflect the user’s real cost of each mistake. Supermarket: false reject 10, false accept 1. CIA: false accept 1000, false reject 1. If unavailable or hard to optimize, use a plausible measure (squared error for Gaussian noise) or a friendly one (closed form or convex). The measure both grades g and drives the algorithm.'],
+['Long: Contrast P(y|x) and P(x).','P(y|x) is the unknown target being learned and models noise. P(x) is the unknown input distribution, introduced for Hoeffding; it weights regions but is not learned. Together they generate (x,y) through P(x)P(y|x).'],
+['Long: Why is learning split into two questions?','The goal is E_out≈0, but E_out is unknown. So we ensure E_out≈E_in (theory: generalization) and make E_in small (practice: algorithms). More complexity helps the second and hurts the first.']]
+.forEach(([q,a])=>$('#w').insertAdjacentHTML('beforeend',`<details><summary>${q}</summary><p>${a}</p></details>`));
+function calc(){const a=+$('#fa').value,r=+$('#fr').value;$('#a').textContent=a;$('#r').textContent=r;$('#t').textContent=`Lowest expected cost: accept when P(you | fingerprint) > ${(a/(a+r)*100).toFixed(1)}%.`}
+$('#fa').oninput=$('#fr').oninput=calc;calc();
+</script></body></html>
