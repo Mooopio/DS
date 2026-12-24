@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lecture 6: Theory of Generalization</title>
+<style>
+:root{--bg:#eef4f0;--card:#fff;--ink:#17262b;--blue:#1d4ed8;--red:#c81e3a;--line:#c9d8d1;--mark:#ffe58a}
+.dark{--bg:#101c22;--card:#172830;--ink:#e6f0ec;--blue:#8ab0ff;--red:#ff8497;--line:#2c434b;--mark:#6b5600}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Segoe UI",system-ui,sans-serif}
+header,main,nav{max-width:820px;margin:auto;padding:12px 18px}
+h1{font:700 2rem/1.2 Georgia,serif;margin:12px 0 4px}h2{font-family:Georgia,serif;margin:28px 0 8px}
+nav{position:sticky;top:0;background:var(--bg);display:flex;flex-wrap:wrap;gap:6px;border-bottom:2px solid var(--line);z-index:2}
+button{font:inherit;cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 12px}
+nav button.on{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+section{display:none}section.on{display:block;animation:f .3s}@keyframes f{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+details,.q{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:10px 0}
+summary{cursor:pointer;font-weight:700}mark{background:var(--mark);color:inherit;padding:0 3px}
+.tip{border-left:4px solid var(--blue);padding-left:12px}.trap{border-left:4px solid var(--red);padding-left:12px}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;background:var(--card)}td,th{border:1px solid var(--line);padding:7px 10px;text-align:center}
+.q button{display:block;width:100%;text-align:left;margin:6px 0}
+.q .ok{border:2px solid var(--blue);font-weight:700}.q .no{border:2px solid var(--red);text-decoration:line-through}
+.f{font:1.15rem Georgia,serif;text-align:center;overflow-x:auto}
+#bt td{cursor:pointer}#bt .me{background:var(--mark)}#bt .pa{outline:3px solid var(--blue);outline-offset:-3px}
+</style>
+</head>
+<body>
+<header><h1>Theory of generalization</h1>
+<div>Learning From Data, Lecture 6 (Abu-Mostafa). Two goals: m<sub>H</sub>(N) is polynomial, and it can replace M.</div></header>
+<nav>
+<button data-s="ex" class="on">Explanation</button><button data-s="su">Summary</button><button data-s="mc">MCQs</button><button data-s="wr">Written</button><button data-s="re">Revision</button><button id="th">Dark / light</button>
+</nav>
+<main>
+<section id="ex" class="on">
+<p><button id="all">Open or close all</button></p>
+<details open><summary>0. Review of Lecture 5</summary>
+<p><b>Dichotomy:</b> a hypothesis seen only on N points (holes in an opaque sheet). <b>Growth function:</b> m<sub>H</sub>(N) = max over x<sub>1</sub>…x<sub>N</sub> of |H(x<sub>1</sub>,…,x<sub>N</sub>)|, at most 2<sup>N</sup>. <b>Break point k:</b> no k points can be shattered (2D perceptron: 4). <b>Puzzle:</b> 3 points with break point 2 allow only 4 patterns.</p></details>
+
+<details><summary>1. B(N, k): forget the geometry</summary>
+<p><b>B(N, k)</b> is the <mark>maximum number of dichotomies on N points with break point k</mark>. It is purely combinatorial: no H, no input space, and the column names are just labels. So for any H with break point k:</p>
+<p class="f">m<sub>H</sub>(N) ≤ B(N, k)</p>
+<p>We only need an upper bound, not the exact growth function.</p></details>
+
+<details><summary>2. The recursion</summary>
+<p>Take a largest table (B(N,k) rows) and set aside the last column x<sub>N</sub>. Sort rows by their first N−1 entries:</p>
+<ul><li><b>S<sub>1</sub></b> (α rows): the prefix appears with only one ending, +1 or −1.</li>
+<li><b>S<sub>2</sub></b> (2β rows): the prefix appears with both endings. S<sub>2</sub><sup>+</sup> has β rows and S<sub>2</sub><sup>−</sup> has β rows.</li></ul>
+<p class="f">B(N,k) = α + 2β</p>
+<p><b>Step A.</b> Drop x<sub>N</sub> and count distinct prefixes: α+β. Any k columns showing all patterns here would also do so in the big table, so the break point stays k: <b>α+β ≤ B(N−1, k)</b>.</p>
+<p><b>Step B.</b> Look only at the β prefixes of S<sub>2</sub>. If some k−1 columns showed all patterns, adding x<sub>N</sub> (which takes both values for each) would give all patterns on k columns. Impossible, so <b>β ≤ B(N−1, k−1)</b>.</p>
+<p>It is ≤ because these smaller tables were not built to be as large as possible. No relation between α and β is assumed. Adding A and B:</p>
+<p class="f"><mark>B(N,k) ≤ B(N−1,k) + B(N−1,k−1)</mark></p></details>
+
+<details><summary>3. Fill the table</summary>
+<p><b>k=1:</b> B=1. A second, different row would differ in some column, which would then show both values. <b>N=1, k≥2:</b> B=2, since the constraint is vacuous. Every other cell is the sum of the cell above and the cell above-left. When k&gt;N you get 2<sup>N</sup>. <b>Tap a cell:</b></p>
+<div class="wrap"><table id="bt"></table></div><p id="bi" aria-live="polite"></p></details>
+
+<details><summary>4. The theorem and its proof by induction</summary>
+<p class="f">B(N,k) ≤ Σ<sub>i=0</sub><sup>k−1</sup> C(N,i)</p>
+<p><b>Boundaries:</b> k=1 gives C(N,0)=1. N=1, k≥2 gives 1+1=2.</p>
+<p><b>Step:</b> assume it holds for (N−1,k) and (N−1,k−1). Then B(N,k) is at most</p>
+<ol><li>Σ<sub>0</sub><sup>k−1</sup> C(N−1,i) + Σ<sub>0</sub><sup>k−2</sup> C(N−1,i)</li>
+<li>= 1 + Σ<sub>1</sub><sup>k−1</sup> C(N−1,i) + Σ<sub>1</sub><sup>k−1</sup> C(N−1,i−1) (take out i=0, shift the index)</li>
+<li>= 1 + Σ<sub>1</sub><sup>k−1</sup> C(N,i) = Σ<sub>0</sub><sup>k−1</sup> C(N,i). Done.</li></ol>
+<p><b>Pascal’s identity</b>, C(N,i) = C(N−1,i) + C(N−1,i−1): to choose i people from N, either leave me out (choose i from N−1) or include me (choose i−1 from N−1).</p></details>
+
+<details><summary>5. It is polynomial, with examples</summary>
+<p>k is a fixed number for a given H (the perceptron’s stays 4 even with 100 points). The largest term is C(N,k−1), so the <b>highest power is N<sup>k−1</sup></b>.</p>
+<div class="wrap"><table><tr><th>H</th><th>k</th><th>True m<sub>H</sub>(N)</th><th>Bound</th></tr>
+<tr><td>Positive rays</td><td>2</td><td>N+1</td><td>N+1 (tight)</td></tr>
+<tr><td>Positive intervals</td><td>3</td><td>½N²+½N+1</td><td>same (tight)</td></tr>
+<tr><td>2D perceptron</td><td>4</td><td>not computed</td><td>⅙N³+⅚N+1</td></tr>
+<tr><td>Positive and negative rays</td><td>3</td><td>2N</td><td>½N²+½N+1 (slack)</td></tr></table></div>
+<p>Slack is the usual case. A neural network with break point 17 is bounded the same way, without knowing anything else about it.</p></details>
+
+<details><summary>6. Replacing M: the pictures</summary>
+<p><b>Canvas:</b> each point is a whole data set of size N, and area is probability (total 1). Paint a data set red if E<sub>in</sub> is far from E<sub>out</sub>.</p>
+<ul><li><b>Hoeffding</b> (one h): a small patch.</li><li><b>Union bound</b> (many h): patches assumed disjoint, so they fill the canvas.</li><li><b>VC bound:</b> patches overlap heavily.</li></ul>
+<p><b>Why the growth function measures overlap:</b> if every painted point were painted at least 100 times, the painted area would be at most 1/100 of the total paint. Many hypotheses give the same dichotomy and behave alike on the sample, and m<sub>H</sub> captures that redundancy.</p>
+<p><b>Problem:</b> “bad” depends on E<sub>out</sub>, which needs the whole space, not just the sample.</p>
+<p><b>Fix (Vapnik and Chervonenkis):</b> draw <mark>two independent samples</mark> and compare E<sub>in</sub> with E′<sub>in</sub>. Both track E<sub>out</sub>, so they track each other (more loosely), like two polls of 3000 different people. Now only dichotomies on <b>2N points</b> matter. With many bins the two can still drift apart, and m<sub>H</sub>(2N) accounts for that.</p></details>
+
+<details><summary>7. The VC inequality</summary>
+<p>Hoped for, but <b>not</b> what is proven: 2 m<sub>H</sub>(N) e<sup>−2ε²N</sup></p>
+<p class="f"><mark>P[|E<sub>in</sub>(g) − E<sub>out</sub>(g)| &gt; ε] ≤ 4 m<sub>H</sub>(2N) e<sup>−ε²N/8</sup></mark></p>
+<p><b>2N</b> comes from the two samples. The proof uses ε/4, and 2(ε/4)² = ε²/8. The <b>4</b> is also a technical constant. A polynomial in 2N is still polynomial in N, so the exponential still wins. It is called <b>the most important theoretical result in machine learning</b>. The full proof is in the course Appendix (six pages).</p></details>
+
+<details><summary>8. Questions after the lecture</summary><ul>
+<li><b>No break point</b> (convex sets): m=2<sup>N</sup>, and this analysis guarantees nothing.</li>
+<li><b>Finding k:</b> study H and X once. Famous models are already done (exact for perceptrons of any dimension, bounds for neural networks). Overestimating k only makes the data requirement pessimistic.</li>
+<li><b>Why does k stay the same for N−1 columns?</b> Any k columns there are also k columns of the big table.</li>
+<li><b>Does it guarantee a small E<sub>in</sub>?</b> No. Generalization depends on H, not on the target. Fitting depends on the target, but you can observe it. E<sub>in</sub> is the proxy you minimize.</li>
+<li><b>Regression or multi-class:</b> technical extensions exist; regression is treated with bias-variance.</li>
+<li><b>VC dimension:</b> next lecture.</li></ul></details>
+</section>
+
+<section id="su">
+<h2>The proof in two chains</h2>
+<p><b>Polynomial:</b> m<sub>H</sub> ≤ B(N,k) → α+2β → recursion → Σ C(N,i) → degree k−1.</p>
+<p><b>Replacement:</b> overlaps → growth function → remove E<sub>out</sub> with a second sample → 2N → VC inequality.</p>
+<h2>Memory hooks</h2>
+<p class="tip"><b>“Drop one column”</b>: α+β keeps k; β alone loses 1.</p>
+<p class="tip">Pascal: <b>“without me + with me”</b>.</p>
+<p class="tip">VC constants <b>“4, 2, 8”</b>: 4 in front, 2N inside m, divide ε²N by 8.</p>
+<h2>Compare</h2>
+<div class="wrap"><table><tr><th></th><th>Union bound</th><th>VC bound</th></tr><tr><td>Complexity</td><td>M</td><td>m<sub>H</sub>(2N)</td></tr><tr><td>Overlap</td><td>ignored</td><td>used</td></tr><tr><td>Infinite H</td><td>useless</td><td>works if k exists</td></tr></table></div>
+<h2>Traps</h2>
+<div class="trap"><p>The sum stops at <b>k−1</b>, not k. The degree is k−1.</p><p>B(N,k) = α+2β, not α+β.</p><p>B depends on no hypothesis set; m<sub>H</sub> does.</p><p>The same k does not mean the same growth function.</p></div>
+<h2>Spaced repetition</h2>
+<p>Today: derive the recursion on paper. Tomorrow: MCQs and the induction. Day 4: written questions for Lectures 5 and 6 together. Before the exam: Revision tab. Compress if the exam is sooner.</p>
+</section>
+
+<section id="mc"><p id="sc" aria-live="polite"></p><button id="rs">Restart quiz</button><div id="qs"></div></section>
+<section id="wr"><p>Write your answer first, then open the model.</p><div id="ws"></div></section>
+<section id="re"><h2>Night before the exam</h2>
+<p class="f">m<sub>H</sub>(N) ≤ B(N,k)<br>B(N,k) = α+2β<br>α+β ≤ B(N−1,k)<br>β ≤ B(N−1,k−1)<br>m<sub>H</sub>(N) ≤ Σ<sub>i=0</sub><sup>k−1</sup> C(N,i)<br>P[bad] ≤ 4 m<sub>H</sub>(2N) e<sup>−ε²N/8</sup></p>
+<ul><li>B(N,1)=1. B(1,k≥2)=2. B(N,k)=2<sup>N</sup> when k&gt;N.</li><li>k=2: N+1. k=3: ½N²+½N+1. k=4: ⅙N³+⅚N+1.</li><li>Proof ideas: overlap (redundant dichotomies) and two samples (no E<sub>out</sub>).</li></ul></section>
+</main>
+<script>
+// [question, correct, three wrong, explanation]
+const Q=[
+["Easy: B(N,k) is","the most dichotomies on N points with break point k","the number of hypotheses","the smallest break point","the error on N points","A purely combinatorial maximum."],
+["Easy: B(N,1) equals","1","2","N","N+1","No column may show both values."],
+["Easy: B(1,3) equals","2","1","3","8","With one point the constraint is vacuous."],
+["Easy: In S1, each prefix appears","with exactly one ending","with both endings","twice with +1","never","That defines S1."],
+["Easy: The table has how many rows?","α+2β","α+β","2α+β","αβ","S2 counts each prefix twice."],
+["Easy: The second argument of the VC growth function is","2N","N","N/2","N squared","Two samples of size N."],
+["Medium: α+β is at most","B(N−1,k)","B(N−1,k−1)","B(N,k−1)","B(N−1,k+1)","Dropping a column keeps break point k."],
+["Medium: β is at most","B(N−1,k−1)","B(N−1,k)","B(N,k)","B(N−2,k)","Otherwise adding xN shatters k columns."],
+["Medium: B(4,3) from the bound","11","8","15","16","1+4+6."],
+["Medium: Bound for N=5, k=3","16","11","26","32","1+5+10."],
+["Medium: 2D perceptron bound at N=5","26","32","16","31","1+5+10+10."],
+["Medium: Highest power of N when k=7","6","7","8","14","The degree is k−1."],
+["Medium: Pascal’s identity gives C(N,i) as","C(N−1,i)+C(N−1,i−1)","C(N−1,i)+C(N,i−1)","2C(N−1,i)","C(N−1,i−1) only","Without me plus with me."],
+["Medium: Why use a second sample?","to remove E out from the analysis","to get more training data","to make E in zero","to raise the break point","Then only dichotomies matter."],
+["Tricky: Which is the VC inequality?","4 m(2N) exp(−ε²N/8)","2 m(N) exp(−2ε²N)","4 m(N) exp(−ε²N/8)","2 m(2N) exp(−8ε²N)","Constants 4, 2N, 1/8."],
+["Tricky: The theorem B(N,k) sum runs from i=0 to","k−1","k","N","N−1","A common off-by-one."],
+["Tricky: Positive and negative rays have break point 3. Their growth function is","2N","N+1","½N²+½N+1","2 to the N","The bound is quadratic but the truth is linear."],
+["Tricky: A break point estimate that is too large (10 instead of 7)","still shows learning but asks for more data","proves learning impossible","breaks the recursion","tightens the bound","It is only more pessimistic."],
+["Hard: If every painted point is painted at least 100 times, painted area is at most","1/100 of the total paint","100 times the paint","the total paint","zero","This is the overlap argument."],
+["Hard: B(6,3) from the bound","22","16","42","21","1+6+15."],
+["Hard: The exponent 1/8 comes from","using ε/4 in Hoeffding","having eight samples","the break point","halving N three times","2(ε/4)² = ε²/8."],
+["Hard: Whether E in can be made small depends on","the target function and data too","only the break point","only N","only the VC inequality","Generalization and fitting are separate questions."]
+];
+const W=[
+["Short: Define B(N,k) and say why it is useful.","The maximum number of dichotomies on N points such that no k columns show all 2^k patterns. It assumes nothing about H or X, so mH(N) ≤ B(N,k) for every H with break point k."],
+["Short: State the VC inequality and explain the constants.","P[|Ein(g)−Eout(g)|>ε] ≤ 4 mH(2N) exp(−ε²N/8). 2N arises from comparing two samples of size N; 4 and 1/8 arise from the technical steps (ε/4 in the exponent)."],
+["Long: Prove B(N,k) ≤ B(N−1,k) + B(N−1,k−1).","Take a maximal table and group rows by their first N−1 entries. α rows have a unique prefix (S1). β prefixes appear with both endings (S2, 2β rows). So B(N,k)=α+2β. The α+β distinct prefixes cannot shatter any k columns, so α+β ≤ B(N−1,k). If the β prefixes of S2 shattered k−1 columns, adding xN with both values would shatter k columns, a contradiction; so β ≤ B(N−1,k−1). Add the two inequalities."],
+["Long: Prove the sum bound and that mH is polynomial.","Induction. Base: k=1 gives 1; N=1, k≥2 gives 2. Step: B(N,k) ≤ Σ(i=0..k−1) C(N−1,i) + Σ(i=0..k−2) C(N−1,i) = 1 + Σ(i=1..k−1)[C(N−1,i)+C(N−1,i−1)] = Σ(i=0..k−1) C(N,i). Since k is fixed, this is a polynomial in N of degree k−1, and mH(N) is bounded by it."],
+["Long: Explain how mH can replace M.","The union bound treats bad events as disjoint. In the space of data sets they overlap heavily, because many hypotheses share a dichotomy; the growth function measures this redundancy. Eout depends on the whole space, so it is replaced by comparing two independent samples, Ein and E′in. All that matters then is the dichotomies on 2N points. This gives the VC inequality."],
+["Long: What does the VC result say, and not say, about learning?","If H has a break point, mH is polynomial and for large N, Ein is close to Eout for whichever g is chosen. It does not promise a small Ein, which depends on the target and data and is observed in sample. Without a break point this analysis gives no guarantee."]
+];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let done=0,right=0;
+function score(){$('#sc').textContent=`Score: ${right} correct of ${done} answered (${Q.length} questions)`}
+function quiz(){done=right=0;$('#qs').innerHTML='';score();Q.forEach((q,i)=>{
+const d=document.createElement('div');d.className='q';d.innerHTML=`<b>${i+1}. ${q[0]}</b>`;
+const o=q.slice(1,5).map((t,j)=>({t,c:j===0})).sort(()=>Math.random()-.5);
+const x=document.createElement('p');x.hidden=true;x.textContent=q[5];
+o.forEach(a=>{const b=document.createElement('button');b.textContent=a.t;a.b=b;b.onclick=()=>{
+if(!x.hidden)return;x.hidden=false;done++;if(a.c)right++;else b.className='no';o.find(z=>z.c).b.className='ok';score()};d.append(b)});
+d.append(x);$('#qs').append(d)})}
+quiz();$('#rs').onclick=quiz;
+$('#ws').innerHTML=W.map(w=>`<details><summary>${w[0]}</summary><p>${w[1].replace(/</g,'&lt;')}</p></details>`).join('');
+const B=(n,k)=>k===1?1:n===1?2:B(n-1,k)+B(n-1,k-1),K=[1,2,3,4,5,6];
+$('#bt').innerHTML='<tr><th>N \\ k</th>'+K.map(k=>`<th>${k}</th>`).join('')+'</tr>'+K.map(n=>`<tr><th>${n}</th>`+K.map(k=>`<td tabindex="0" id="c${n}_${k}">${B(n,k)}</td>`).join('')+'</tr>').join('');
+$$('#bt td').forEach(c=>c.onclick=c.onkeydown=e=>{if(e.key&&e.key!=='Enter')return;
+const [n,k]=c.id.slice(1).split('_').map(Number);$$('#bt td').forEach(x=>x.className='');c.className='me';
+if(n>1&&k>1){$(`#c${n-1}_${k}`).className=$(`#c${n-1}_${k-1}`).className='pa';$('#bi').textContent=`B(${n},${k}) = ${B(n-1,k)} + ${B(n-1,k-1)} = ${B(n,k)}`}
+else $('#bi').textContent=`B(${n},${k}) = ${B(n,k)} is a boundary value.`});
+$$('nav [data-s]').forEach(b=>b.onclick=()=>{$$('section,nav button').forEach(e=>e.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.s).classList.add('on');scrollTo(0,0)});
+$('#th').onclick=()=>document.documentElement.classList.toggle('dark');
+if(matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.classList.add('dark');
+$('#all').onclick=()=>{const d=$$('#ex details'),open=d.some(x=>!x.open);d.forEach(x=>x.open=open)};
+</script>
+</body>
+</html>
