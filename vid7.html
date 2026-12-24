@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lecture 7: The VC Dimension</title>
+<style>
+:root{--bg:#eef4f0;--card:#fff;--ink:#17262b;--blue:#1d4ed8;--red:#c81e3a;--line:#c9d8d1;--mark:#ffe58a}
+.dark{--bg:#101c22;--card:#172830;--ink:#e6f0ec;--blue:#8ab0ff;--red:#ff8497;--line:#2c434b;--mark:#6b5600}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Segoe UI",system-ui,sans-serif}
+header,main,nav{max-width:820px;margin:auto;padding:12px 18px}
+h1{font:700 2rem/1.2 Georgia,serif;margin:12px 0 4px}h2{font-family:Georgia,serif;margin:28px 0 8px}
+nav{position:sticky;top:0;background:var(--bg);display:flex;flex-wrap:wrap;gap:6px;border-bottom:2px solid var(--line);z-index:2}
+button,input{font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 12px}button{cursor:pointer}
+input{width:8em}label{display:inline-block;margin:0 12px 8px 0}
+nav button.on{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+section{display:none}section.on{display:block;animation:f .3s}@keyframes f{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+details,.q{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:10px 0}
+summary{cursor:pointer;font-weight:700}mark{background:var(--mark);color:inherit;padding:0 3px}
+.tip{border-left:4px solid var(--blue);padding-left:12px}.trap{border-left:4px solid var(--red);padding-left:12px}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;background:var(--card)}td,th{border:1px solid var(--line);padding:7px 10px;text-align:left}
+.q button{display:block;width:100%;text-align:left;margin:6px 0}
+.q .ok{border:2px solid var(--blue);font-weight:700}.q .no{border:2px solid var(--red);text-decoration:line-through}
+.f{font:1.15rem Georgia,serif;text-align:center;overflow-x:auto}
+</style>
+</head>
+<body>
+<header><h1>The VC dimension</h1>
+<div>Learning From Data, Lecture 7 (Abu-Mostafa). One number that measures how expressive a model is.</div></header>
+<nav>
+<button data-s="ex" class="on">Explanation</button><button data-s="su">Summary</button><button data-s="mc">MCQs</button><button data-s="wr">Written</button><button data-s="re">Revision</button><button id="th">Dark / light</button>
+</nav>
+<main>
+<section id="ex" class="on">
+<p><button id="all">Open or close all</button></p>
+<details open><summary>0. Review of Lecture 6</summary>
+<p>With a break point k, m<sub>H</sub>(N) ≤ Σ<sub>0</sub><sup>k−1</sup> C(N,i), a polynomial. VC inequality: P[|E<sub>in</sub>(g)−E<sub>out</sub>(g)|&gt;ε] ≤ 4m<sub>H</sub>(2N)e<sup>−ε²N/8</sup>. It replaces M using overlaps, and uses two samples to remove E<sub>out</sub>.</p></details>
+
+<details open><summary>1. Definition</summary>
+<p><b>d<sub>VC</sub>(H)</b> is <mark>the largest N with m<sub>H</sub>(N) = 2<sup>N</sup></mark>: the most points H can shatter.</p>
+<ul><li>N ≤ d<sub>VC</sub>: H can shatter <b>some</b> set of N points, not necessarily every set.</li>
+<li>N &gt; d<sub>VC</sub>: N is a break point; <b>no</b> set of N points can be shattered.</li>
+<li>Smallest break point = d<sub>VC</sub> + 1.</li></ul>
+<p class="f">m<sub>H</sub>(N) ≤ Σ<sub>i=0</sub><sup>d<sub>VC</sub></sup> C(N,i), highest power N<sup>d<sub>VC</sub></sup></p>
+<p>Examples: positive rays <b>1</b>, positive intervals <b>2</b>, 2D perceptron <b>3</b>, convex sets <b>∞</b> (points on a circle). ∞ is a worst case: with points spread inside a region you may still learn.</p></details>
+
+<details><summary>2. What it means for learning</summary>
+<p><mark>Finite d<sub>VC</sub> ⇒ the final hypothesis g will generalize.</mark> This holds independently of:</p>
+<ul><li>the <b>learning algorithm</b> (it must pick from H, and the bound covers every h);</li><li>the <b>input distribution</b> (the growth function already takes the best points);</li><li>the <b>target function</b> (it only generates the examples).</li></ul>
+<p>What remains in the learning diagram: hypothesis set, training examples, final hypothesis. The statement is probabilistic over the data: an unlucky data set is possible but rare.</p></details>
+
+<details><summary>3. Perceptron: d<sub>VC</sub> ≥ d+1</summary>
+<p>Choose d+1 points as rows of a square matrix X. The first column is all 1s (x<sub>0</sub>); the first row is otherwise 0, and each later row has a single 1 on the diagonal. det X = 1, so X is invertible.</p>
+<p>For <b>any</b> labels y ∈ {±1}<sup>d+1</sup>, set <b>w = X<sup>−1</sup>y</b>. Then Xw = y, so sign(Xw) = y. All dichotomies are achieved.</p>
+<p><b>Logic:</b> one shattered set of d+1 points proves only “<b>≥</b> d+1”.</p></details>
+
+<details><summary>4. Perceptron: d<sub>VC</sub> ≤ d+1</summary>
+<p>We must show that <b>no</b> set of d+2 points can be shattered.</p>
+<ol><li>The vectors have d+1 coordinates, so d+2 of them are linearly dependent: x<sub>j</sub> = Σ<sub>i≠j</sub> a<sub>i</sub>x<sub>i</sub>.</li>
+<li>Not all a<sub>i</sub> are 0, because the first coordinate of x<sub>j</sub> is 1.</li>
+<li>Pick the dichotomy y<sub>i</sub> = sign(a<sub>i</sub>) where a<sub>i</sub>≠0 (others arbitrary), and y<sub>j</sub> = −1.</li>
+<li>A perceptron matching the y<sub>i</sub> has a<sub>i</sub>·wᵀx<sub>i</sub> &gt; 0.</li>
+<li>So wᵀx<sub>j</sub> = Σ a<sub>i</sub>wᵀx<sub>i</sub> &gt; 0, forcing +1. Contradiction.</li></ol>
+<p class="f"><mark>d<sub>VC</sub> = d + 1</mark> = number of parameters w<sub>0</sub>…w<sub>d</sub></p></details>
+
+<details><summary>5. Degrees of freedom</summary>
+<p>Parameters are like knobs on a sound system: <b>analog</b> degrees of freedom. d<sub>VC</sub> translates them into <b>binary</b> ones: how many labels you can set freely. More knobs need more examples to set well.</p>
+<p>Rays: 1 parameter (a), d<sub>VC</sub>=1. Intervals: 2 ends, d<sub>VC</sub>=2.</p>
+<p><b>But parameters can be redundant.</b> A 1D perceptron (2 parameters) feeding three more perceptrons in a chain has <b>8 parameters</b>, yet d<sub>VC</sub> is still <b>2</b>: the later stages only copy or flip ±1. (One can also construct a single parameter with many degrees of freedom.) So d<sub>VC</sub> is the <mark>effective number of parameters</mark>.</p></details>
+
+<details><summary>6. How many data points?</summary>
+<p>Two small quantities: <b>ε</b> (tolerance, e.g. 0.1) and <b>δ</b> (failure probability, e.g. 0.05). To see how N grows with d<sub>VC</sub>, study the caricature N<sup>d</sup>e<sup>−N</sup>.</p>
+<p>It first rises (the power), then falls (the exponential wins). It only says something below 1. On a log scale, for d = 5 to 30, the N needed for a fixed small value grows <b>almost in proportion to d</b>.</p>
+<p>Theory: the bound is roughly proportional. Practice (observation, not proof): the real quantity behaves the same way.</p>
+<p class="f"><mark>Rule of thumb: N ≥ 10 d<sub>VC</sub></mark></p>
+<p>This gets you into the meaningful region for a wide range of ε, δ and applications. Stricter ε, δ need more. Solving the inequality literally gives far larger N than needed, so use it to <b>compare</b> models.</p></details>
+
+<details><summary>7. The generalization bound</summary>
+<p>Set δ = 4m<sub>H</sub>(2N)e<sup>−ε²N/8</sup> and solve for ε (move 4m<sub>H</sub> across, take ln, take the root):</p>
+<p class="f">Ω(N,H,δ) = √( (8/N) ln(4m<sub>H</sub>(2N)/δ) )</p>
+<p>With probability ≥ 1−δ: |E<sub>out</sub>−E<sub>in</sub>| ≤ Ω, and therefore <mark>E<sub>out</sub> ≤ E<sub>in</sub> + Ω</mark>.</p>
+<ul><li>Ω rises with d<sub>VC</sub>, falls with N (ln of a polynomial over N), and rises when δ gets smaller.</li>
+<li>E<sub>out</sub>−E<sub>in</sub> is the <b>generalization error</b>. It is usually positive, since E<sub>in</sub> is minimized deliberately and so is optimistic.</li>
+<li>A bigger H lowers E<sub>in</sub> but raises Ω. Balancing them leads to <b>regularization</b>: minimize E<sub>in</sub> plus a penalty.</li></ul></details>
+
+<details><summary>8. Try the bound</summary>
+<label>d<sub>VC</sub> <input id="d" type="number" value="3" min="1" max="30"></label><label>N <input id="n" type="number" value="1000" min="30" max="1000000"></label><label>δ <input id="de" type="number" value="0.05" step="0.01" min="0.001" max="0.99"></label>
+<p id="om" aria-live="polite"></p></details>
+
+<details><summary>9. Questions after the lecture</summary><ul>
+<li><b>Shattering</b> always means some set you choose. A break point states failure; d<sub>VC</sub> states ability.</li>
+<li><b>Other error measures:</b> binary error is bounded. For squared error the variance must be finite and enters the inequality.</li>
+<li><b>Is d<sub>VC</sub> usually known exactly?</b> No. Perceptrons are special; for neural networks we have upper bounds.</li>
+<li><b>Bound on a bound:</b> loose in absolute value, useful in relative value.</li>
+<li><b>N far above 10 d<sub>VC</sub>?</b> When very small ε and δ are demanded.</li>
+<li><b>Design of experiments</b> shares many of these principles.</li></ul></details>
+</section>
+
+<section id="su">
+<h2>High-yield points</h2>
+<ul><li><b>d<sub>VC</sub></b> = most points shattered = smallest break point − 1.</li><li><b>Finite d<sub>VC</sub></b> ⇒ generalization, for any algorithm, distribution and target.</li><li><b>Perceptron</b>: d+1.<ul><li>≥ by an invertible X; ≤ by linear dependence.</li></ul></li><li><b>Effective</b> parameters, not raw parameters.</li><li><b>N ≥ 10 d<sub>VC</sub></b> (rule of thumb).</li><li><b>E<sub>out</sub> ≤ E<sub>in</sub> + Ω</b>.</li></ul>
+<h2>Memory hooks</h2>
+<p class="tip"><b>“Invert to reach, depend to stop”</b> for the two proof directions.</p>
+<p class="tip">To prove <b>≥</b>: show <b>one</b> set. To prove <b>≤</b>: defeat <b>every</b> set.</p>
+<p class="tip"><b>“Bigger model: fits better, promises less.”</b></p>
+<h2>Compare</h2>
+<div class="wrap"><table><tr><th>Claim</th><th>What you must show</th></tr><tr><td>d<sub>VC</sub> ≥ N</td><td>some N points are shattered</td></tr><tr><td>d<sub>VC</sub> &lt; N</td><td>no N points are shattered</td></tr><tr><td>d<sub>VC</sub> = ∞</td><td>for every N, some set is shattered</td></tr></table></div>
+<h2>Traps</h2>
+<div class="trap"><p>d<sub>VC</sub> is not the break point; it is one less.</p><p>Perceptron d<sub>VC</sub> is d+1, not d.</p><p>Generalizing well does not mean E<sub>out</sub> is small. E<sub>in</sub> must be small too.</p><p>10 d<sub>VC</sub> is not a theorem.</p></div>
+<h2>Spaced repetition</h2>
+<p>Today: write both perceptron proofs. Tomorrow: MCQs. Day 4: derive Ω from memory and link Lectures 5 to 7. Before the exam: Revision tab. Compress if needed.</p>
+</section>
+
+<section id="mc"><p id="sc" aria-live="polite"></p><button id="rs">Restart quiz</button><div id="qs"></div></section>
+<section id="wr"><p>Write your answer first, then open the model.</p><div id="ws"></div></section>
+<section id="re"><h2>Night before the exam</h2>
+<p class="f">d<sub>VC</sub> = max N with m<sub>H</sub>(N)=2<sup>N</sup><br>m<sub>H</sub>(N) ≤ Σ<sub>0</sub><sup>d<sub>VC</sub></sup> C(N,i)<br>Perceptron: d<sub>VC</sub>=d+1<br>Ω = √((8/N) ln(4m<sub>H</sub>(2N)/δ))<br>E<sub>out</sub> ≤ E<sub>in</sub> + Ω (probability ≥ 1−δ)<br>N ≥ 10 d<sub>VC</sub></p>
+<ul><li>Rays 1, intervals 2, 2D perceptron 3, convex sets ∞.</li><li>Lecture chain: dichotomy → growth function → break point → d<sub>VC</sub> → generalization bound.</li></ul></section>
+</main>
+<script>
+// [question, correct, three wrong, explanation]
+const Q=[
+["Easy: The VC dimension is","the most points H can shatter","the smallest break point","the number of hypotheses","the number of data points","It is one below the smallest break point."],
+["Easy: d VC of positive rays","1","2","3","infinity","Two points cannot be shattered."],
+["Easy: d VC of positive intervals","2","1","3","4","Break point 3."],
+["Easy: d VC of convex sets in the plane","infinity","3","4","2","Any number of points on a circle."],
+["Easy: Perceptron in d dimensions has d VC","d+1","d","d−1","2d","Matches the number of weights."],
+["Easy: The rule of thumb is N at least","10 d VC","d VC","2 d VC","d VC squared","A practical observation."],
+["Medium: If the smallest break point is 8, d VC is","7","8","9","unknown","Subtract 1."],
+["Medium: Shattering d+1 chosen points proves","d VC ≥ d+1","d VC = d+1","d VC ≤ d+1","nothing","A larger set might also be shattered."],
+["Medium: To prove d VC ≤ d+1, show that","no set of d+2 points is shattered","some d+2 points are not shattered","no set of d+1 points is shattered","some d+1 points are not shattered","It must hold for every choice."],
+["Medium: Why is w = X inverse times y valid?","X is invertible","X is symmetric","y is zero","X is tall","det X = 1."],
+["Medium: Perceptron in 10 dimensions: rule-of-thumb N","110","100","11","1000","10 × 11."],
+["Medium: Generalization with finite d VC depends on which of these?","the hypothesis set","the learning algorithm","the input distribution","the target function","The others do not matter."],
+["Medium: As N grows, Ω","decreases","increases","stays fixed","becomes negative","Linear beats logarithmic."],
+["Tricky: Demanding δ = 0.01 instead of 0.05 makes Ω","larger","smaller","unchanged","zero","More certainty needs a looser tolerance."],
+["Tricky: N ≤ d VC guarantees that","some set of N points is shattered","every set of N points is shattered","N is a break point","E out is zero","Only existence."],
+["Tricky: The chain of four perceptrons with 8 parameters has d VC","2","8","4","9","Redundant parameters add nothing."],
+["Tricky: Why are some a i nonzero?","the first coordinate of x j is 1","the points are orthogonal","y j is −1","d is positive","A zero combination would give 0, not 1."],
+["Hard: In the impossible dichotomy, y j is −1 but the signal is","forced positive","forced negative","forced zero","unconstrained","Each term a i times signal is positive."],
+["Hard: Which expression is Ω?","sqrt((8/N) ln(4 m(2N)/δ))","sqrt((1/8N) ln(4 m(2N)/δ))","sqrt((8/N) ln(4 m(N)δ))","(8/N) ln(4 m(2N)/δ)","Solve δ = 4m(2N)exp(−ε²N/8)."],
+["Hard: A larger hypothesis set typically","lowers E in and raises Ω","raises E in and Ω","lowers E in and Ω","raises E in and lowers Ω","This is the tradeoff."],
+["Hard: The VC bound is most useful for","comparing models","predicting the exact error","replacing test data exactly","finding the target","It is loose in absolute value."],
+["Hard: In N^d e^(−N), the N needed for a fixed small value grows","about linearly in d","exponentially in d","like log d","not at all","Seen on the log plot."]
+];
+const W=[
+["Short: Define d VC and relate it to break points.","The largest N for which mH(N)=2^N, i.e. the most points H can shatter (∞ if there is no maximum). Every k > dVC is a break point; the smallest is dVC+1."],
+["Short: Why is dVC called the effective number of parameters?","It measures the binary degrees of freedom actually achieved. Redundant parameters (e.g. chained 1D perceptrons: 8 parameters, dVC=2) do not increase it."],
+["Long: Prove the perceptron has dVC = d+1.","(≥) Take d+1 points forming X with first column 1s and one extra 1 per later row; X is invertible. For any y in {±1}^(d+1), w=X⁻¹y gives sign(Xw)=y. (≤) Any d+2 vectors in d+1 dimensions are dependent: xj=Σ ai xi, not all ai zero since x0=1. Set yi=sign(ai) for nonzero ai and yj=−1. If w fits the yi then ai wᵀxi>0, so wᵀxj=Σ ai wᵀxi>0 and the output is +1. So no d+2 points are shattered."],
+["Long: Derive the generalization bound.","Let δ=4mH(2N)exp(−ε²N/8). Then ln(4mH(2N)/δ)=ε²N/8, so ε=Ω=sqrt((8/N)ln(4mH(2N)/δ)). With probability ≥1−δ, |Eout−Ein|≤Ω, hence Eout≤Ein+Ω."],
+["Long: How does dVC affect the number of examples?","mH grows like N^dVC against a negative exponential in N. For fixed ε and δ the required N in the bound is roughly proportional to dVC, and practice shows the same trend. Rule of thumb: N ≥ 10 dVC. The absolute bound is very pessimistic."],
+["Long: Why is finite dVC independent of algorithm, distribution and target?","The bound holds uniformly over all h in H, so any selection method is covered. The growth function maximizes over points, so no distribution can exceed it. The target only labels data; generalization concerns Ein tracking Eout, not whether Ein is small."]
+];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let done=0,right=0;
+function score(){$('#sc').textContent=`Score: ${right} correct of ${done} answered (${Q.length} questions)`}
+function quiz(){done=right=0;$('#qs').innerHTML='';score();Q.forEach((q,i)=>{
+const d=document.createElement('div');d.className='q';d.innerHTML=`<b>${i+1}. ${q[0]}</b>`;
+const o=q.slice(1,5).map((t,j)=>({t,c:j===0})).sort(()=>Math.random()-.5);
+const x=document.createElement('p');x.hidden=true;x.textContent=q[5];
+o.forEach(a=>{const b=document.createElement('button');b.textContent=a.t;a.b=b;b.onclick=()=>{
+if(!x.hidden)return;x.hidden=false;done++;if(a.c)right++;else b.className='no';o.find(z=>z.c).b.className='ok';score()};d.append(b)});
+d.append(x);$('#qs').append(d)})}
+quiz();$('#rs').onclick=quiz;
+$('#ws').innerHTML=W.map(w=>`<details><summary>${w[0]}</summary><p>${w[1].replace(/</g,'&lt;')}</p></details>`).join('');
+function omega(){const d=+$('#d').value,N=+$('#n').value,de=+$('#de').value;
+if(!(Number.isInteger(d)&&d>=1&&d<=30&&N>=30&&N<=1e6&&de>0&&de<1)){$('#om').textContent='Use a whole d from 1 to 30, N from 30 to 1,000,000, and δ between 0 and 1.';return}
+let term=1,m=1;for(let i=1;i<=d;i++){term*=(2*N-i+1)/i;m+=term}
+const w=Math.sqrt(8/N*Math.log(4*m/de));
+$('#om').textContent=`Ω ≤ ${w.toFixed(3)} (using the sum bound for m(2N)). `+(w>=1?'This says nothing, since errors never exceed 1.':'')}
+$$('#d,#n,#de').forEach(e=>e.oninput=omega);omega();
+$$('nav [data-s]').forEach(b=>b.onclick=()=>{$$('section,nav button').forEach(e=>e.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.s).classList.add('on');scrollTo(0,0)});
+$('#th').onclick=()=>document.documentElement.classList.toggle('dark');
+if(matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.classList.add('dark');
+$('#all').onclick=()=>{const d=$$('#ex details'),open=d.some(x=>!x.open);d.forEach(x=>x.open=open)};
+</script>
+</body>
+</html>
